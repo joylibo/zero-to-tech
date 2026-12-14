@@ -32,3 +32,21 @@ jobs:
           test -s out/index.html
           test -s out/text-lab.html
           ls -lh out/index.html out/text-lab.html
+
+      - name: 准备 SSH 连接
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          SSH_HOST_KEY: ${{ vars.SSH_HOST_KEY }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/id_ecdsa
+          printf '%s %s\n' "$DEPLOY_HOST" "$SSH_HOST_KEY" > ~/.ssh/known_hosts
+          printf '%s\n' 'BatchMode yes' 'StrictHostKeyChecking yes' > ~/.ssh/config
+
+      - name: 上传前端构建产物
+        env:
+          server: ${{ vars.DEPLOY_USER }}@${{ vars.DEPLOY_HOST }}
+        run: rsync -avz --delete out/ "$server:zero-to-tech/out/"
+
